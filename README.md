@@ -66,14 +66,30 @@ To add GitLab, create a fine-grained token with only *Read* on Work Item and Mer
 
 To add the calendar in Brightspace, open *Calendar > Settings*, turn on *Enable Calendar Feeds* and copy the address under *Subscribe*. Set `ical_url_version = 1` and pass the address once through `TF_VAR_ical_url`. Your own items win when both have the same one. To hide calendar items, put words from their titles in `semester.verbergen` in `agenda.json`.
 
+## Dashboard
+
+```sh
+az login                       # only when you are signed out
+node dashboard/server.mjs      # opens http://localhost:4321
+```
+
+A small page on your own PC, in Dutch, to change the online planning without editing JSON:
+
+- add, edit, finish and delete items;
+- copy or hide items from the school calendar;
+- fill in the semester, the sprint and the GitLab project;
+- replace a token. It is tested first and then goes straight to Key Vault.
+
+It uses your own Azure sign-in, so there is no public website to secure. It has no dependencies, only accepts requests from its own page, and never shows a stored token. The previous planning is kept in `systeem/agenda-vorige.json`.
+
 ## Start a new semester
 
-Everything that changes per semester is in `agenda.json`, so the code stays the same:
+Everything that changes per semester is in `agenda.json`, so the code stays the same. Use the dashboard, or edit the file:
 
 1. `semester`: the name, some background for Claude, and the GitLab username and projects.
 2. `sprint`: the number, goals and background of the current sprint.
 3. `items`: tests (`toets`), deadlines (`deadline`), sprint reviews (`sprint`) and holidays (`vrij`).
-4. A new GitLab project needs a new token: raise `gitlab_token_version` by 1 and apply.
+4. A new GitLab project needs a new token. Paste it in the dashboard.
 
 See `agenda.example.json`.
 
