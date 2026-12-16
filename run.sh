@@ -25,6 +25,10 @@ if ! node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "
   exit 1
 fi
 
+# Add the school calendar. The workflow then reads the combined planning.
+FILES="$FILES" node "$FILES/systeem/calendar.js"
+unset ICAL_URL
+
 # Put the remembered items, the chosen model and the API key into n8n's import files.
 node <<'JS'
 const fs = require('fs');
@@ -32,6 +36,9 @@ const { WORKFLOW_FILE, MEMORY, CLAUDE_MODEL, ANTHROPIC_API_KEY, ANTHROPIC_URL } 
 const workflow = JSON.parse(fs.readFileSync(WORKFLOW_FILE, 'utf8'));
 if (fs.existsSync(MEMORY)) workflow.staticData = JSON.parse(fs.readFileSync(MEMORY, 'utf8'));
 for (const node of workflow.nodes) {
+  if (node.parameters.fileSelector?.endsWith('/agenda.json')) {
+    node.parameters.fileSelector = node.parameters.fileSelector.replace('agenda.json', 'systeem/planning.json');
+  }
   if (CLAUDE_MODEL && node.type.endsWith('.lmChatAnthropic')) node.parameters.model.value = CLAUDE_MODEL;
 }
 fs.writeFileSync('/tmp/workflow.json', JSON.stringify([workflow]));

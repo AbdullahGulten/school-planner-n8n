@@ -20,7 +20,7 @@ On Monday, Tuesday, Thursday and Friday at 09:00 (Dutch time) it:
 
 Every result is attached as one HTML page that works offline. The practice test checks the answers, shows which topics need more work and remembers the answers in the browser. Claude only writes the questions; the page itself is a fixed template, so it costs hardly any extra tokens.
 
-The workflow and the results are in Dutch. The planning is a file that I update myself; it is not connected to a live school calendar.
+The workflow and the results are in Dutch. The planning is a file that I update myself, combined with the calendar of Brightspace (or any other iCal feed).
 
 ## How it runs in Azure
 
@@ -28,7 +28,7 @@ The workflow and the results are in Dutch. The planning is a file that I update 
 |---|---|
 | Container Apps Job | Starts n8n on schedule, runs the workflow once and stops |
 | Azure Files | The planning, the results and the memory between runs |
-| Key Vault | The Claude API key, the Discord webhook and the GitLab token |
+| Key Vault | The Claude API key, the Discord webhook, the GitLab token and the private calendar address |
 | Communication Services | Sends the results by mail |
 | Managed identity | Lets the container read those secrets and send mail, without a password |
 | Log Analytics | Logs |
@@ -38,7 +38,7 @@ A server that is always on would be idle almost all day. A job runs for about a 
 
 ## Security
 
-- The API key, the webhook and the GitLab token are not in the code and not in the Terraform state. Terraform passes them to Key Vault as write-only values.
+- The API key, the webhook, the GitLab token and the calendar address are not in the code and not in the Terraform state. Terraform passes them to Key Vault as write-only values.
 - The container's identity can only read its own secrets and use one mail service. There is no mail password.
 - The Terraform state does contain the storage and mail access keys, so it is kept out of Git. It is stored in a separate Azure storage account with versioning and locking, which only accepts Azure sign-ins and no keys.
 - The GitLab token only needs read access to issues and merge requests of one project. The titles go into the mail, not to Claude, and Discord only gets the numbers.
@@ -63,6 +63,8 @@ The first run copies your planning to the online folder. After that, edit `agend
 To add Discord, create a webhook in a private channel, set `discord_webhook_version = 1` in `terraform.tfvars`, and pass the address once through `TF_VAR_discord_webhook_url`.
 
 To add GitLab, create a fine-grained token with only *Read* on Work Item and Merge Request. Set `gitlab_url` and `gitlab_token_version = 1`, and pass the token once through `TF_VAR_gitlab_token`. The username and projects are in `agenda.json`.
+
+To add the calendar in Brightspace, open *Calendar > Settings*, turn on *Enable Calendar Feeds* and copy the address under *Subscribe*. Set `ical_url_version = 1` and pass the address once through `TF_VAR_ical_url`. Your own items win when both have the same one. To hide calendar items, put words from their titles in `semester.verbergen` in `agenda.json`.
 
 ## Start a new semester
 

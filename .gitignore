@@ -15,4 +15,5 @@ resultaten/
 geheugen.json
 gemaild.json
 verzonden.json
+planning.json
 backend.hcl

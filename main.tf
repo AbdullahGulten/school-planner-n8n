@@ -74,6 +74,14 @@ resource "azurerm_storage_share_file" "run" {
   content_md5       = filemd5("${path.module}/run.sh")
 }
 
+resource "azurerm_storage_share_file" "calendar" {
+  name              = "calendar.js"
+  path              = azurerm_storage_share_directory.system.name
+  storage_share_url = azurerm_storage_share.files.url
+  source            = "${path.module}/calendar.js"
+  content_md5       = filemd5("${path.module}/calendar.js")
+}
+
 # run.sh copies this to agenda.json if there is no agenda yet. Terraform does not
 # manage agenda.json itself, so it can never overwrite what you edit online.
 resource "azurerm_storage_share_file" "agenda_start" {
@@ -231,6 +239,7 @@ resource "azurerm_container_app_job" "planner" {
     azurerm_communication_service_email_domain_association.main,
     azurerm_role_assignment.mail,
     azurerm_storage_share_file.agenda_start,
+    azurerm_storage_share_file.calendar,
     azurerm_storage_share_file.gitlab,
     azurerm_storage_share_file.notify,
     azurerm_storage_share_file.page,

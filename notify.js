@@ -10,7 +10,8 @@ const { AZURE_CLIENT_ID, IDENTITY_ENDPOINT, IDENTITY_HEADER } = process.env;
 const RESULTS = path.join(FILES, 'resultaten');
 const SENT = path.join(FILES, 'systeem', 'verzonden.json');
 const OLD_SENT = path.join(FILES, 'systeem', 'gemaild.json');
-const ICONS = { toets: '📝', deadline: '📌', sprint: '🏁', vrij: '🌴' };
+const ICONS = { toets: '📝', deadline: '📌', sprint: '🏁', vrij: '🌴', afspraak: '📅' };
+const WORK = ['toets', 'deadline', 'sprint'];
 const DAYS = 7;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -52,8 +53,8 @@ function overview(agenda) {
   }
   return {
     text: lines.length ? ['# Komende 7 dagen', ...lines].join('\n') : '',
-    // A holiday is shown, but is no reason to send a message.
-    due: items.some(({ type }) => type !== 'vrij'),
+    // Holidays and appointments are shown, but are no reason to send a message.
+    due: items.some(({ type }) => WORK.includes(type)),
   };
 }
 
@@ -156,13 +157,14 @@ async function getToken() {
   return (await response.json()).access_token;
 }
 
-async function sendMail({ week, gitlab, results }) {
+async function sendMail({ week, gitlab, results, calendarFailed }) {
   const ready = results.map(({ title, short, quiz }) =>
     `**${title}**${quiz.length ? ` (oefentoets met ${quiz.length} vragen)` : ''}\n\n${short}`);
   const plainText = [
     week,
     ready.length ? `# Nieuw klaargezet\n\nAlles staat in de bijlage. Download die en open hem in je browser.\n\n${ready.join('\n\n')}` : '',
     gitlab.mail,
+    calendarFailed ? 'Let op: de DLO-kalender kon niet gelezen worden. Je ziet alleen je eigen agenda.' : '',
   ].filter(Boolean).join('\n\n');
   const html = toHtml(plainText);
   const style = 'font-family:Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;max-width:720px';
@@ -219,7 +221,7 @@ async function sendDiscord({ week, gitlab, results }) {
 
 async function main() {
   const today = dayOf(new Date());
-  const agenda = readJson(path.join(FILES, 'agenda.json'), { items: [] });
+  const agenda = readJson(path.join(FILES, 'systeem', 'planning.json'), { items: [] });
   const { text: week, due } = overview(agenda);
   const sent = readJson(SENT, {});
   let failed = false;
@@ -243,7 +245,7 @@ async function main() {
       continue;
     }
     try {
-      await send({ week, gitlab, results });
+      await send({ week, gitlab, results, calendarFailed: agenda.kalenderfout });
       sent[channel] = {
         files: [...before.files, ...results.map(({ name }) => name)],
         day: due ? today : before.day,

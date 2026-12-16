@@ -60,6 +60,7 @@ variables {
   # Also when terraform.tfvars turns them on.
   discord_webhook_version = 0
   gitlab_token_version    = 0
+  ical_url_version        = 0
 }
 
 run "key_comes_from_key_vault" {
@@ -79,20 +80,21 @@ run "key_comes_from_key_vault" {
   }
 }
 
-run "discord_and_gitlab_are_optional" {
+run "optional_secrets" {
   command = apply
   variables {
     discord_webhook_version = 1
     gitlab_token_version    = 1
+    ical_url_version        = 1
   }
 
   assert {
-    condition     = length(run.key_comes_from_key_vault.job_secrets) == 1 && length(output.job_secrets) == 3
-    error_message = "The job must only get the webhook and the token when they are on."
+    condition     = length(run.key_comes_from_key_vault.job_secrets) == 1 && length(output.job_secrets) == 4
+    error_message = "The job must only get an optional secret when it is on."
   }
   assert {
     condition     = alltrue([for secret in azurerm_key_vault_secret.optional : secret.value_wo == null])
-    error_message = "The webhook and the token must not end up in the state."
+    error_message = "Optional secrets must not end up in the state."
   }
 }
 

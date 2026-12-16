@@ -92,6 +92,25 @@ variable "gitlab_token_version" {
   default     = 0
 }
 
+variable "ical_url" {
+  description = "Private iCal address of the school calendar. Only needed when you raise ical_url_version."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+  default     = "https://not-set"
+
+  validation {
+    condition     = startswith(var.ical_url, "https://")
+    error_message = "The iCal address must start with https://."
+  }
+}
+
+variable "ical_url_version" {
+  description = "0 turns the calendar off. Raise it by 1 to send a new address to Key Vault."
+  type        = number
+  default     = 0
+}
+
 variable "claude_model" {
   description = "Claude model the workflow uses."
   type        = string

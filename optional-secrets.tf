@@ -1,16 +1,18 @@
-# Discord and GitLab are optional. The webhook and the token are stored in Key
-# Vault like the API key. Version 0 turns one off.
+# Discord, GitLab and the school calendar are optional. Their webhook, token and
+# private address are stored in Key Vault like the API key. Version 0 turns one off.
 
 locals {
   optional_secrets = {
     for key, secret in {
       discord = { name = "discord-webhook-url", env = "DISCORD_WEBHOOK_URL", version = var.discord_webhook_version }
       gitlab  = { name = "gitlab-token", env = "GITLAB_TOKEN", version = var.gitlab_token_version }
+      ical    = { name = "ical-url", env = "ICAL_URL", version = var.ical_url_version }
     } : key => secret if secret.version > 0
   }
   optional_values = {
     discord = var.discord_webhook_url
     gitlab  = var.gitlab_token
+    ical    = var.ical_url
   }
 }
 
