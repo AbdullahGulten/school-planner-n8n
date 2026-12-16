@@ -56,7 +56,13 @@ rm /tmp/credentials.json
 n8n import:workflow --input=/tmp/workflow.json
 
 # The full output contains the agenda, so only log it in short form.
-if ! n8n execute --id="$ID" > /tmp/run.log 2>&1; then
+FAILED=
+n8n execute --id="$ID" > /tmp/run.log 2>&1 || FAILED=1
+
+# Count the tokens per month, also when the run failed: they are paid for.
+FILES="$FILES" node "$FILES/systeem/usage.js" /tmp/run.log || echo "Could not count the tokens."
+
+if [ -n "$FAILED" ]; then
   echo "Run failed:"
   grep -iE 'error|not successful' /tmp/run.log | cut -c1-300 | head -20
   exit 1

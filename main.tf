@@ -74,6 +74,14 @@ resource "azurerm_storage_share_file" "run" {
   content_md5       = filemd5("${path.module}/run.sh")
 }
 
+resource "azurerm_storage_share_file" "usage" {
+  name              = "usage.js"
+  path              = azurerm_storage_share_directory.system.name
+  storage_share_url = azurerm_storage_share.files.url
+  source            = "${path.module}/usage.js"
+  content_md5       = filemd5("${path.module}/usage.js")
+}
+
 resource "azurerm_storage_share_file" "calendar" {
   name              = "calendar.js"
   path              = azurerm_storage_share_directory.system.name
@@ -244,6 +252,7 @@ resource "azurerm_container_app_job" "planner" {
     azurerm_storage_share_file.notify,
     azurerm_storage_share_file.page,
     azurerm_storage_share_file.run,
+    azurerm_storage_share_file.usage,
     azurerm_storage_share_file.workflow,
     time_sleep.optional_role,
     time_sleep.planner_role,
