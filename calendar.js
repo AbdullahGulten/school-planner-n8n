@@ -50,8 +50,8 @@ function toItem(event) {
   const start = toDate(event.DTSTART ?? '');
   const summary = unescape(event.SUMMARY ?? '');
   // Brightspace also lists when something opens; only the end matters here.
-  if (!start || !summary || event.STATUS === 'CANCELLED' || /- (Available|Availability Starts)$/i.test(summary)) return undefined;
-  const title = summary.replace(/ - (Due|Availability Ends)$/i, '');
+  if (!start || !summary || event.STATUS === 'CANCELLED' || /[-–] (Available|Availability Starts)$/i.test(summary)) return undefined;
+  const title = summary.replace(/ [-–] (Due|Availability Ends)$/i, '');
   const wholeDay = /^\d{8}$/.test(event.DTSTART);
   const end = toDate(event.DTEND ?? '');
   return {
@@ -74,8 +74,10 @@ const normal = (title) => title.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const day = (item) => new Date(item.start).toDateString();
 
 // Your own item wins, also when it is done: it usually has more details.
+// A copy made in the dashboard counts until the school moves the date.
 function isKnown(item, own) {
   return own.some((other) => {
+    if (other.bronId === item.id && other.bronStart === item.start) return true;
     const [a, b] = [normal(item.titel), normal(other.titel)];
     return day(item) === day(other) && (a.includes(b) || b.includes(a));
   });
@@ -84,7 +86,13 @@ function isKnown(item, own) {
 async function readCalendar() {
   const response = await fetch(ICAL_URL, { signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new Error(`status ${response.status}`);
-  return parseEvents(await response.text()).map(toItem).filter(Boolean);
+  const events = parseEvents(await response.text());
+  // Brightspace lists one assignment as both "Due" and "Availability Ends". Keep the first.
+  const due = new Set(events.map(({ SUMMARY }) => SUMMARY?.match(/^(.*) [-–] Due$/i)?.[1]).filter(Boolean));
+  return events
+    .filter(({ SUMMARY }) => !due.has(SUMMARY?.match(/^(.*) [-–] Availability Ends$/i)?.[1]))
+    .map(toItem)
+    .filter((item) => item && new Date(item.eind ?? item.start) >= new Date()); // the feed goes back years
 }
 
 async function main() {
