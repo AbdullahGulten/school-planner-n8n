@@ -68,6 +68,6 @@ if (memory) {
 console.log('Done. Items remembered:', Object.keys(memory?.global?.gedaan ?? {}).length);
 JS
 
-if [ -n "${MAIL_TO:-}" ]; then
-  FILES="$FILES" node "$FILES/systeem/mail.js"
+if [ -n "${MAIL_TO:-}${DISCORD_WEBHOOK_URL:-}" ]; then
+  FILES="$FILES" node "$FILES/systeem/notify.js"
 fi

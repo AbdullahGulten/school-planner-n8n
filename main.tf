@@ -151,6 +151,15 @@ resource "azurerm_container_app_job" "planner" {
     identity            = azurerm_user_assigned_identity.planner.id
   }
 
+  dynamic "secret" {
+    for_each = azurerm_key_vault_secret.discord
+    content {
+      name                = secret.value.name
+      key_vault_secret_id = secret.value.versionless_id
+      identity            = azurerm_user_assigned_identity.planner.id
+    }
+  }
+
   template {
     volume {
       name          = "files"
@@ -198,6 +207,13 @@ resource "azurerm_container_app_job" "planner" {
         name  = "MAIL_TO"
         value = var.mail_to
       }
+      dynamic "env" {
+        for_each = azurerm_key_vault_secret.discord
+        content {
+          name        = "DISCORD_WEBHOOK_URL"
+          secret_name = env.value.name
+        }
+      }
 
       volume_mounts {
         name = "files"
@@ -211,9 +227,10 @@ resource "azurerm_container_app_job" "planner" {
     azurerm_communication_service_email_domain_association.main,
     azurerm_role_assignment.mail,
     azurerm_storage_share_file.agenda_start,
-    azurerm_storage_share_file.mail,
+    azurerm_storage_share_file.notify,
     azurerm_storage_share_file.run,
     azurerm_storage_share_file.workflow,
+    time_sleep.discord_role,
     time_sleep.planner_role,
   ]
 }

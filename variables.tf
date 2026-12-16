@@ -43,6 +43,25 @@ variable "mail_to" {
   default     = ""
 }
 
+variable "discord_webhook_url" {
+  description = "Discord webhook. Only needed when you raise discord_webhook_version."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+  default     = "https://discord.com/api/webhooks/not-set"
+
+  validation {
+    condition     = startswith(var.discord_webhook_url, "https://discord.com/api/webhooks/")
+    error_message = "A Discord webhook starts with https://discord.com/api/webhooks/."
+  }
+}
+
+variable "discord_webhook_version" {
+  description = "0 turns Discord off. Raise it by 1 to send a new webhook to Key Vault."
+  type        = number
+  default     = 0
+}
+
 variable "claude_model" {
   description = "Claude model the workflow uses."
   type        = string

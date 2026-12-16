@@ -33,10 +33,10 @@ resource "azurerm_role_assignment" "mail" {
   principal_type       = "ServicePrincipal"
 }
 
-resource "azurerm_storage_share_file" "mail" {
-  name              = "mail.js"
+resource "azurerm_storage_share_file" "notify" {
+  name              = "notify.js"
   path              = azurerm_storage_share_directory.system.name
   storage_share_url = azurerm_storage_share.files.url
-  source            = "${path.module}/mail.js"
-  content_md5       = filemd5("${path.module}/mail.js")
+  source            = "${path.module}/notify.js"
+  content_md5       = filemd5("${path.module}/notify.js")
 }

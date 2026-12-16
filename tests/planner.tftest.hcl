@@ -76,6 +76,22 @@ run "key_comes_from_key_vault" {
   }
 }
 
+run "discord_is_optional" {
+  command = apply
+  variables {
+    discord_webhook_version = 1
+  }
+
+  assert {
+    condition     = length(run.key_comes_from_key_vault.job_secrets) == 1 && length(output.job_secrets) == 2
+    error_message = "The job must only get the Discord webhook when Discord is on."
+  }
+  assert {
+    condition     = azurerm_key_vault_secret.discord["discord"].value_wo == null
+    error_message = "The webhook must not end up in the state."
+  }
+}
+
 run "rejects_a_wrong_key" {
   command = plan
   variables {

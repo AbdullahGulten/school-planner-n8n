@@ -7,3 +7,8 @@ output "storage_account" {
   description = "Holds the file share 'schoolplanning' with the agenda and the results."
   value       = azurerm_storage_account.main.name
 }
+
+output "job_secrets" {
+  description = "Names of the Key Vault secrets the container can use."
+  value       = concat([azurerm_key_vault_secret.anthropic.name], [for secret in azurerm_key_vault_secret.discord : secret.name])
+}
