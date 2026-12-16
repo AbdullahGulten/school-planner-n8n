@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="session" content="__SESSION__">
+<title>Schoolplanner</title>
+<script src="/theme.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f5f8; --card: #fff; --text: #1b212b; --soft: #5a6473; --line: #dbe0e8;
+    --accent: #2456b8; --on-accent: #fff; --bad: #b3261e; --good: #17703c; --top: #1d2a44;
+    --toets: #8a4fc9; --deadline: #d1453b; --sprint: #2f6fde; --vrij: #2a8f5b; --afspraak: #7b8494;
+  }
+  :root[data-theme=donker] {
+    color-scheme: dark;
+    --bg: #12161d; --card: #1b212b; --text: #e7eaf0; --soft: #a2abba; --line: #323b49;
+    --accent: #8db2ff; --on-accent: #0f1a30; --bad: #ff9a92; --good: #7fd6a0; --top: #0c1017;
+    --toets: #c39bf0; --deadline: #ff8a80; --sprint: #8db2ff; --vrij: #7fd6a0; --afspraak: #a2abba;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  h1, h2, h3, p { margin: 0; }
+  h2 { font-size: 18px; }
+  h3 { font-size: 15px; }
+  a { color: var(--accent); }
+  .soft { color: var(--soft); font-size: 14px; font-weight: 400; }
+  .good { color: var(--good); }
+  .bad { color: var(--bad); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  header { background: var(--top); color: #fff; }
+  header > div { max-width: 1080px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 8px; min-height: 64px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; color: #fff; text-decoration: none; margin-right: auto; }
+  nav { display: flex; }
+  nav a { color: #c9d2e3; text-decoration: none; padding: 20px 14px 17px; border-bottom: 3px solid transparent; }
+  nav a:hover { color: #fff; }
+  nav a[aria-current] { color: #fff; border-color: #ffc94d; }
+  header :focus-visible { outline-color: #ffc94d; outline-offset: -2px; }
+  #theme-button { border: 0; padding: 8px; line-height: 0; color: #ffc94d; }
+  [data-theme=licht] .sun, [data-theme=donker] .moon { display: none; }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 110px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start; }
+  .narrow { max-width: 760px; margin: 0 auto; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0; }
+  section > .head:first-child { margin-top: 0; }
+
+  .numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 12px; }
+  .numbers div { border-left: 3px solid var(--line); padding-left: 12px; }
+  .numbers strong { display: block; font-size: 30px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  #next-days { font-size: 24px; font-weight: 600; }
+
+  .month { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .month span.name { color: var(--soft); font-size: 13px; padding: 4px 0; }
+  #days button { border: 1px solid transparent; padding: 5px 0 2px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+  #days button.other { color: var(--soft); opacity: .6; }
+  #days button.today { font-weight: 700; border-color: var(--accent); }
+  #days button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); opacity: 1; }
+  .dots { display: flex; justify-content: center; gap: 3px; height: 8px; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--afspraak); }
+  .dots i.toets { background: var(--toets); } .dots i.deadline { background: var(--deadline); }
+  .dots i.sprint { background: var(--sprint); } .dots i.vrij { background: var(--vrij); }
+  #days button[aria-pressed=true] i { background: currentColor; }
+  #day-box { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  li:first-child { border-top: 0; }
+  li .main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  li.done .main { opacity: .65; }
+  .buttons { display: flex; gap: 8px; }
+  .tag { flex: none; width: 76px; font-size: 13px; color: var(--afspraak); }
+  .tag.toets { color: var(--toets); } .tag.deadline { color: var(--deadline); }
+  .tag.sprint { color: var(--sprint); } .tag.vrij { color: var(--vrij); }
+  details { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; }
+  summary { cursor: pointer; }
+
+  button, .file { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+  button:hover:enabled, .file:hover { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  button.danger { color: var(--bad); }
+  label { display: block; margin-top: 14px; font-weight: 600; }
+  input, select, textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-weight: 400; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  textarea { min-height: 84px; max-height: 320px; resize: vertical; field-sizing: content; }
+  .file { display: inline-block; margin: 0; font-weight: 400; }
+  .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .file input { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .secret + .secret { border-top: 1px solid var(--line); margin-top: 12px; }
+  .message { font-size: 14px; }
+  .message.good { color: var(--good); } .message.bad { color: var(--bad); }
+
+  #bar { position: fixed; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); padding: 12px 16px; }
+  #bar div { max-width: 1048px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  #bar p { flex: 1; }
+  #status { margin-bottom: 16px; }
+  dialog { width: min(560px, calc(100vw - 32px)); background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  dialog::backdrop { background: #0008; }
+  .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+  @media (max-width: 860px) { .top { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+  @media (max-width: 640px) {
+    nav { order: 3; width: 100%; }
+    nav a { flex: 1; text-align: center; padding: 8px 4px; font-size: 14px; }
+    li { flex-wrap: wrap; }
+    li .main { flex-basis: calc(100% - 90px); }
+    .two { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header><div>
+  <a class="logo" href="#agenda">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+      <rect x="2" y="5" width="26" height="23" rx="5" fill="#ffc94d"/>
+      <path d="M9 2v6M21 2v6" stroke="#ffc94d" stroke-width="3" stroke-linecap="round"/>
+      <path d="M9 18l4.5 4.5L21.500 14" fill="none" stroke="#1d2a44" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    Schoolplanner
+  </a>
+  <button id="theme-button">
+    <svg class="sun" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg>
+    <svg class="moon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.500 14.500A9 9 0 0 1 9.500 3.500a9 9 0 1 0 11 11z"/></svg>
+  </button>
+  <nav aria-label="Hoofdmenu">
+    <a href="#agenda">Agenda</a>
+    <a href="#tokens">Tokens en links</a>
+    <a href="#profile">Profiel</a>
+  </nav>
+</div></header>
+
+<main>
+  <p id="status" class="soft" role="status">Verbinden met Azure, dit duurt even…</p>
+
+  <div id="content" hidden>
+    <div id="agenda">
+      <div class="top">
+        <section>
+          <p id="next-days"></p>
+          <p id="next-title"></p>
+          <div class="numbers">
+            <div><strong id="sprint-number">–</strong>huidige sprint</div>
+            <div><strong id="issue-count">–</strong><span id="issue-label">issues af te ronden</span></div>
+            <div><strong id="merge-count">–</strong><span id="merge-label">merge requests van jou</span></div>
+          </div>
+          <ul id="merge-requests"></ul>
+          <p id="gitlab-note" class="soft" role="status"></p>
+          <details id="issues-box" hidden><summary>Toon mijn issues</summary><ul id="issues"></ul></details>
+        </section>
+
+        <section>
+          <div class="head">
+            <button id="previous" aria-label="Vorige maand">‹</button>
+            <h2 id="month" aria-live="polite"></h2>
+            <button id="following" aria-label="Volgende maand">›</button>
+          </div>
+          <div class="month" aria-hidden="true">
+            <span class="name">ma</span><span class="name">di</span><span class="name">wo</span><span class="name">do</span><span class="name">vr</span><span class="name">za</span><span class="name">zo</span>
+          </div>
+          <div id="days" class="month"></div>
+          <div id="day-box" hidden>
+            <div class="head"><h3 id="day-title"></h3><button id="add-day">Toevoegen</button></div>
+            <ul id="day-items"></ul>
+          </div>
+        </section>
+      </div>
+
+      <section>
+        <div class="head"><h2>Mijn agenda</h2><button id="add" class="primary">Toevoegen</button></div>
+        <ul id="items"></ul>
+        <details id="finished-box"><summary id="finished-title"></summary><ul id="finished"></ul></details>
+      </section>
+
+      <section>
+        <h2>Klaargezet door Claude</h2>
+        <ul id="results"></ul>
+      </section>
+
+      <section>
+        <h2>Uit de DLO</h2>
+        <p id="calendar-note" class="soft"></p>
+        <ul id="calendar"></ul>
+        <details id="hidden-box"><summary>Verborgen items</summary><ul id="hidden"></ul></details>
+      </section>
+    </div>
+
+    <div id="tokens" class="narrow" hidden>
+      <section>
+        <h2>Tokens en links</h2>
+        <p class="soft">Een nieuwe waarde wordt eerst getest en gaat dan direct naar Key Vault. Je kunt hem hier niet teruglezen.</p>
+        <div id="secrets"></div>
+      </section>
+    </div>
+
+    <div id="profile" class="narrow" hidden>
+      <section>
+        <h2>Weergave</h2>
+        <label>Standaardthema <span class="soft">de knop in de balk geldt alleen voor dit bezoek</span>
+          <select id="theme">
+            <option value="systeem">Zoals mijn computer</option>
+            <option value="licht">Licht</option>
+            <option value="donker">Donker</option>
+          </select>
+        </label>
+      </section>
+
+      <section>
+        <h2>Learning stories</h2>
+        <p class="soft">Claude gebruikt deze tekst bij je checklists en sprintvoorbereiding. Uit een Word-bestand worden leerdoel, resultaat en bewijs overgenomen. Haal weg wat privé is of van je opdrachtgever.</p>
+        <div class="head">
+          <span id="story-empty" class="soft">Nog geen learning stories.</span>
+          <label class="file">Word-bestand kiezen<input id="story-file" type="file" accept=".docx" multiple></label>
+        </div>
+        <p id="story-message" class="message" role="status"></p>
+        <div id="stories"></div>
+      </section>
+
+      <section>
+        <h2>Sprint</h2>
+        <label>Sprintnummer<input data-field="sprint.nummer" data-kind="number" type="number" min="1"></label>
+        <label>Sprintdoelen <span class="soft">één per regel</span><textarea data-field="sprint.doelen" data-kind="lines"></textarea></label>
+        <label>Extra achtergrond <span class="soft">gaat mee naar Claude</span><textarea data-field="sprint.context"></textarea></label>
+      </section>
+
+      <section>
+        <h2>Semester</h2>
+        <label>Naam van het semester<input data-field="semester.naam"></label>
+        <label>Achtergrond <span class="soft">gaat mee naar Claude</span><textarea data-field="semester.context"></textarea></label>
+        <label>GitLab-gebruikersnaam<input data-field="semester.gitlab.gebruiker" spellcheck="false"></label>
+        <label>GitLab-projecten <span class="soft">één per regel, zoals groep/project</span><textarea data-field="semester.gitlab.projecten" data-kind="lines" spellcheck="false"></textarea></label>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div id="bar" hidden><div>
+  <p id="bar-text" role="status"></p>
+  <button id="undo">Ongedaan maken</button>
+  <button id="save" class="primary">Opslaan</button>
+</div></div>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <form method="dialog" id="form">
+    <h2 id="dialog-title"></h2>
+    <label>Soort
+      <select name="type">
+        <option value="deadline">Deadline</option>
+        <option value="toets">Toets</option>
+        <option value="sprint">Sprintmoment</option>
+        <option value="vrij">Vrij</option>
+      </select>
+    </label>
+    <label>Titel<input name="titel" required pattern=".*\S.*" maxlength="200"></label>
+    <div class="two">
+      <label>Begin<input name="start" type="datetime-local" required></label>
+      <label id="end-label">Eind<input name="eind" type="datetime-local"></label>
+    </div>
+    <label id="details-label">Details en eisen <span class="soft">hoe concreter, hoe beter de checklist</span><textarea name="details"></textarea></label>
+    <label id="topics-label">Onderwerpen <span class="soft">één per regel</span><textarea name="onderwerpen"></textarea></label>
+    <div class="actions"><button type="button" id="cancel">Annuleren</button><button class="primary">Klaar</button></div>
+  </form>
+</dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

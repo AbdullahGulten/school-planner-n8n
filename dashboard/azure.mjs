@@ -36,7 +36,7 @@ async function openShare() {
   const [key] = await az(`storage account keys list -g ${GROUP} -n ${account.name}`);
   const expires = new Date(Date.now() + SAS_HOURS * 3_600_000);
   const sas = await az(
-    `storage share generate-sas -n ${SHARE} --permissions rcw --https-only --expiry ${expires.toISOString().slice(0, 16)}Z`,
+    `storage share generate-sas -n ${SHARE} --permissions rcwl --https-only --expiry ${expires.toISOString().slice(0, 16)}Z`,
     { AZURE_STORAGE_ACCOUNT: account.name, AZURE_STORAGE_KEY: key.value },
   );
   return { url: `${account.primaryEndpoints.file}${SHARE}`, sas, expires };
@@ -66,6 +66,11 @@ export async function readFile(file) {
   return (await fileRequest(file, ''))?.text();
 }
 
+export async function listFiles(folder) {
+  const xml = await (await fileRequest(folder, 'restype=directory&comp=list'))?.text() ?? '';
+  return [...xml.matchAll(/<File>.*?<Name>([^<]+)<\/Name>/gs)].map(([, name]) => name);
+}
+
 async function writeFile(file, text) {
   const body = Buffer.from(text);
   await fileRequest(file, '', {
@@ -89,16 +94,20 @@ export async function replaceFile(file, backup, text) {
 
 export const hash = (text) => createHash('sha256').update(text).digest('hex');
 
-// --- Secrets: names and dates are read, values are only written ---
+// --- Secrets ---
 
 let vaultUrl;
+let vaultToken = { value: '', until: 0 };
 
 async function vaultRequest(path, options = {}) {
   vaultUrl ??= (await az(`keyvault list -g ${GROUP}`))[0].properties.vaultUri;
-  const { accessToken } = await az('account get-access-token --resource https://vault.azure.net');
+  if (vaultToken.until < Date.now()) {
+    const { accessToken } = await az('account get-access-token --resource https://vault.azure.net');
+    vaultToken = { value: accessToken, until: Date.now() + 4 * 60_000 };
+  }
   const response = await fetch(`${vaultUrl}${path}?api-version=7.4`, {
     ...options,
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${vaultToken.value}`, 'Content-Type': 'application/json' },
   });
   if (!response.ok) throw new Error(`Key Vault gaf status ${response.status}.`);
   return response.json();
@@ -108,6 +117,11 @@ async function vaultRequest(path, options = {}) {
 export async function listSecrets() {
   const { value } = await vaultRequest('secrets');
   return Object.fromEntries(value.map(({ id, attributes }) => [id.split('/').at(-1), attributes.updated * 1000]));
+}
+
+// Only for use in this server. Never send the value to the page.
+export async function getSecret(name) {
+  return (await vaultRequest(`secrets/${name}`)).value;
 }
 
 export async function setSecret(name, value) {

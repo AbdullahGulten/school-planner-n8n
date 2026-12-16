@@ -75,12 +75,11 @@ node dashboard/server.mjs      # opens http://localhost:4321
 
 A small page on your own PC, in Dutch, to change the online planning without editing JSON:
 
-- add, edit, finish and delete items;
-- copy or hide items from the school calendar;
-- fill in the semester, the sprint and the GitLab project;
-- replace a token. It is tested first and then goes straight to Key Vault.
+- **Agenda**: the next deadline, my open GitLab issues and merge requests, a month calendar, the planning, and the checklists and practice tests that are ready. Items from the school calendar can be copied or hidden.
+- **Tokens en links**: replace a token. It is tested first and then goes straight to Key Vault.
+- **Profiel**: light or dark theme, the sprint, the semester and learning stories. A Word file is read on the PC, and only the parts about the goal, the result and the evidence are kept. You check the text before it is saved, because Claude gets it as background.
 
-It uses your own Azure sign-in, so there is no public website to secure. It has no dependencies, only accepts requests from its own page, and never shows a stored token. The previous planning is kept in `systeem/agenda-vorige.json`.
+It uses your own Azure sign-in, so there is no public website to secure. It has no dependencies, only accepts requests from its own page, and never sends a stored token to the page. The previous planning is kept in `systeem/agenda-vorige.json`.
 
 ## Start a new semester
 

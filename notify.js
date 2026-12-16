@@ -6,6 +6,7 @@ const path = require('node:path');
 const { readGitlab } = require('./gitlab.js');
 
 const { FILES, MAIL_ENDPOINT, MAIL_FROM, MAIL_TO, DISCORD_WEBHOOK_URL } = process.env;
+const { GITLAB_URL, GITLAB_TOKEN } = process.env;
 const { AZURE_CLIENT_ID, IDENTITY_ENDPOINT, IDENTITY_HEADER } = process.env;
 const RESULTS = path.join(FILES, 'resultaten');
 const SENT = path.join(FILES, 'systeem', 'verzonden.json');
@@ -228,7 +229,7 @@ async function main() {
 
   let gitlab;
   try {
-    gitlab = gitlabSection(await readGitlab(agenda.semester?.gitlab));
+    gitlab = gitlabSection(await readGitlab(agenda.semester?.gitlab, { url: GITLAB_URL, token: GITLAB_TOKEN }));
   } catch (error) {
     console.log('GitLab failed:', error.message);
     gitlab = gitlabSection(undefined, error);

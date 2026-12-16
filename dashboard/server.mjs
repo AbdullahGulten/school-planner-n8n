@@ -2,14 +2,17 @@
 // Usage: node dashboard/server.mjs   (sign in once with: az login)
 import { exec } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { hash, listSecrets, readFile, replaceFile, setSecret } from './azure.mjs';
+import { getSecret, hash, listFiles, listSecrets, readFile, replaceFile, setSecret, setting } from './azure.mjs';
+import { pickSections, readDocx } from './docx.mjs';
+import gitlab from '../gitlab.js';
 import { SECRETS } from './secrets.mjs';
 
 const PORT = Number(process.env.PORT ?? 4321);
 const ADDRESS = `http://localhost:${PORT}`;
 const SESSION = randomBytes(24).toString('hex');
+const MAX_BODY = 20_000_000;
 const TYPES = ['toets', 'deadline', 'sprint', 'vrij'];
 
 // Something the user can solve, with its HTTP status.
@@ -40,17 +43,40 @@ async function readAgenda() {
 
 const api = {
   async 'GET /api/planning'() {
-    const [{ text, agenda }, planningText, dates] = await Promise.all([
-      readAgenda(), readFile('systeem/planning.json'), listSecrets(),
+    const [{ text, agenda }, planningText, dates, files] = await Promise.all([
+      readAgenda(), readFile('systeem/planning.json'), listSecrets(), listFiles('resultaten'),
     ]);
     const planning = planningText ? JSON.parse(planningText) : { items: [] };
     return {
       agenda,
       version: hash(text),
       calendar: planning.items.filter(({ bron }) => bron === 'DLO-kalender'),
+      results: files.filter((name) => name.endsWith('.html')).sort().reverse(),
       calendarFailed: Boolean(planning.kalenderfout),
       secrets: SECRETS.map(({ name, label, help }) => ({ name, label, help, updated: dates[name] })),
     };
+  },
+
+  async 'GET /api/gitlab'() {
+    const { agenda } = await readAgenda();
+    if (!(await listSecrets())['gitlab-token']) return null;
+    const server = { url: setting('gitlab_url') ?? 'https://gitlab.com', token: await getSecret('gitlab-token') };
+    const found = await gitlab.readGitlab(agenda.semester?.gitlab, server);
+    if (!found) return null;
+    const short = ({ iid, title, web_url, created_at, author }) => ({ iid, title, url: web_url, since: created_at, author: author?.name });
+    return {
+      ...found,
+      issues: found.issues.map(short),
+      mergeRequests: found.mergeRequests.map(short),
+      reviews: found.reviews.map(short),
+    };
+  },
+
+  // Turns a Word file into text. Nothing is saved or sent anywhere yet.
+  async 'POST /api/docx'({ data }) {
+    const text = readDocx(Buffer.from(data ?? '', 'base64'));
+    if (!text) throw new UserError(400, 'Dit is geen leesbaar Word-bestand (.docx).');
+    return { text: pickSections(text) };
   },
 
   async 'PUT /api/agenda'({ agenda, version }) {
@@ -79,19 +105,25 @@ async function readBody(request) {
   let body = '';
   for await (const chunk of request.setEncoding('utf8')) {
     body += chunk;
-    if (body.length > 1_000_000) throw new UserError(413, 'Te veel gegevens.');
+    if (body.length > MAX_BODY) throw new UserError(413, 'Te veel gegevens.');
   }
   return body ? JSON.parse(body) : {};
 }
 
-const page = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
+const PUBLIC = new URL('./public/', import.meta.url);
+const page = (name) => readFileSync(new URL(name, PUBLIC), 'utf8');
+const SCRIPTS = readdirSync(PUBLIC).filter((name) => name.endsWith('.js')).map((name) => `/${name}`);
+
+const PAGE_RULES = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'";
+// A result has its own script inside, but cannot connect to anything.
+const RESULT_RULES = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 const server = createServer(async (request, response) => {
-  const send = (status, type, body) => {
+  const send = (status, type, body, rules = PAGE_RULES) => {
     response.writeHead(status, {
       'Content-Type': `${type}; charset=utf-8`,
       'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+      'Content-Security-Policy': rules,
     });
     response.end(body);
   };
@@ -99,7 +131,13 @@ const server = createServer(async (request, response) => {
   // Other websites in your browser must not be able to use this server.
   if (request.headers.host !== `localhost:${PORT}`) return send(403, 'text/plain', 'Forbidden');
   if (request.url === '/') return send(200, 'text/html', page('index.html').replace('__SESSION__', SESSION));
-  if (request.url === '/app.js') return send(200, 'text/javascript', page('app.js'));
+  if (SCRIPTS.includes(request.url)) return send(200, 'text/javascript', page(request.url.slice(1)));
+
+  const result = request.url.match(/^\/resultaat\/([\w-]+\.html)$/)?.[1];
+  if (result) {
+    const text = await readFile(`resultaten/${result}`).catch(() => undefined);
+    return text ? send(200, 'text/html', text, RESULT_RULES) : send(404, 'text/plain', 'Niet gevonden');
+  }
 
   const action = api[`${request.method} ${request.url}`];
   if (!action) return send(404, 'text/plain', 'Not found');
