@@ -1,0 +1,15 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+
+# Keys and personal data
+.env
+.env.*
+*.pem
+*.key
+agenda*.json
+!agenda.example.json
+resultaten/
+geheugen.json

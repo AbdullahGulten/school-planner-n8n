@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars and fill in. Never put the API key here.
+subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "00000000-0000-0000-0000-000000000000"
+agenda_path     = "agenda.example.json"

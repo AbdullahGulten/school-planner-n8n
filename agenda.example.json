@@ -1,0 +1,36 @@
+{
+  "bijgewerkt": "2027-01-04",
+  "sprint": {
+    "nummer": 1,
+    "doelen": ["Build a small web app and deploy it to the cloud"]
+  },
+  "items": [
+    {
+      "id": "networking-test",
+      "type": "toets",
+      "titel": "Networking test",
+      "start": "2027-01-11T09:00:00+01:00",
+      "status": "open",
+      "details": "60 minutes, closed book.",
+      "onderwerpen": ["DNS and DHCP", "HTTPS"]
+    },
+    {
+      "id": "project-report",
+      "type": "deadline",
+      "titel": "Hand in project report",
+      "start": "2027-01-12T17:00:00+01:00",
+      "status": "open",
+      "details": "PDF, at most 3 pages, with sources.",
+      "onderwerpen": []
+    },
+    {
+      "id": "sprint-review-1",
+      "type": "sprint",
+      "titel": "Sprint review 1",
+      "start": "2027-01-13T13:00:00+01:00",
+      "status": "open",
+      "details": "7 minute presentation with a demo.",
+      "onderwerpen": []
+    }
+  ]
+}
