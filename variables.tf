@@ -15,7 +15,7 @@ variable "location" {
 }
 
 variable "agenda_path" {
-  description = "Local agenda.json for the first upload."
+  description = "Local agenda.json to start with. Later changes are made online."
   type        = string
 }
 
@@ -35,6 +35,12 @@ variable "anthropic_api_key_version" {
   description = "Raise this by 1 to send a new API key to Key Vault."
   type        = number
   default     = 1
+}
+
+variable "mail_to" {
+  description = "Address that receives the results. Leave empty to send no mail."
+  type        = string
+  default     = ""
 }
 
 variable "claude_model" {

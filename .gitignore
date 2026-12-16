@@ -13,3 +13,5 @@ agenda*.json
 !agenda.example.json
 resultaten/
 geheugen.json
+gemaild.json
+backend.hcl

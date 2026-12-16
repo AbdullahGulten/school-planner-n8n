@@ -18,6 +18,13 @@ export N8N_ENCRYPTION_KEY="$(node -p 'require("crypto").randomBytes(32).toString
 mkdir -p "$FILES/resultaten" "$FILES/systeem"
 umask 077
 
+[ -f "$FILES/agenda.json" ] || cp "$FILES/systeem/agenda-start.json" "$FILES/agenda.json"
+if ! node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$FILES/agenda.json" 2> /tmp/agenda.log; then
+  echo "agenda.json is not valid JSON:"
+  grep SyntaxError /tmp/agenda.log
+  exit 1
+fi
+
 # Put the remembered items, the chosen model and the API key into n8n's import files.
 node <<'JS'
 const fs = require('fs');
@@ -60,3 +67,7 @@ if (memory) {
 }
 console.log('Done. Items remembered:', Object.keys(memory?.global?.gedaan ?? {}).length);
 JS
+
+if [ -n "${MAIL_TO:-}" ]; then
+  FILES="$FILES" node "$FILES/systeem/mail.js"
+fi

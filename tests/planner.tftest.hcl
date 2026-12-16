@@ -30,6 +30,21 @@ mock_provider "azurerm" {
       principal_id = "00000000-0000-0000-0000-000000000001"
     }
   }
+  mock_resource "azurerm_email_communication_service" {
+    defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Communication/emailServices/email" }
+  }
+  mock_resource "azurerm_email_communication_service_domain" {
+    defaults = {
+      id                 = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Communication/emailServices/email/domains/AzureManagedDomain"
+      from_sender_domain = "fake.azurecomm.net"
+    }
+  }
+  mock_resource "azurerm_communication_service" {
+    defaults = {
+      id       = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Communication/communicationServices/acs"
+      hostname = "acs.europe.communication.azure.com"
+    }
+  }
   mock_data "azurerm_client_config" {
     defaults = { object_id = "00000000-0000-0000-0000-000000000002" }
   }

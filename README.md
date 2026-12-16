@@ -15,7 +15,8 @@ On Monday, Tuesday, Thursday and Friday at 09:00 (Dutch time) it:
    - **deadline**: a checklist and a plan for the remaining days
    - **sprint**: what must be ready, and questions for the team
 4. lets Claude write it and saves the result as a Markdown file;
-5. remembers what is done, so nothing is made or paid for twice.
+5. remembers what is done, so nothing is made or paid for twice;
+6. mails me the new results.
 
 The workflow and the results are in Dutch. The planning is a file that I update myself; it is not connected to a live school calendar.
 
@@ -26,7 +27,8 @@ The workflow and the results are in Dutch. The planning is a file that I update 
 | Container Apps Job | Starts n8n on schedule, runs the workflow once and stops |
 | Azure Files | The planning, the results and the memory between runs |
 | Key Vault | The Claude API key |
-| Managed identity | Lets the container read that one secret, without a password |
+| Communication Services | Sends the results by mail |
+| Managed identity | Lets the container read that one secret and send mail, without a password |
 | Log Analytics | Logs |
 | Terraform | Creates all of the above |
 
@@ -35,8 +37,8 @@ A server that is always on would be idle almost all day. A job runs for about a 
 ## Security
 
 - The API key is not in the code and not in the Terraform state. Terraform passes it to Key Vault as a write-only value.
-- The container's identity can read one secret and nothing else.
-- The Terraform state does contain the storage access key, so it is kept out of Git.
+- The container's identity can read one secret and use one mail service. There is no mail password.
+- The Terraform state does contain the storage and mail access keys, so it is kept out of Git. It is stored in a separate Azure storage account with versioning and locking, which only accepts Azure sign-ins and no keys.
 - The prompt tells Claude to treat the planning as data, not as instructions.
 
 ## Set it up
@@ -46,11 +48,14 @@ You need an Azure subscription, the Azure CLI, Terraform 1.11 or newer, and a Cl
 ```sh
 az login
 cp terraform.tfvars.example terraform.tfvars   # fill in your own values
-terraform init
+cp backend.hcl.example backend.hcl             # a storage account for the state
+terraform init -backend-config=backend.hcl
 terraform apply                                # asks for the API key
 ```
 
-After that, edit `agenda.json` in the `schoolplanning` file share. The results appear there in `resultaten`. `terraform output start_command` shows how to start a run by hand.
+The storage account for the state must exist first, with a container called `tfstate`, and you need the role Storage Blob Data Contributor on it. To keep the state on your PC instead, delete `backend.tf`.
+
+The first run copies your planning to the online folder. After that, edit `agenda.json` in the `schoolplanning` file share. The results appear there in `resultaten`, and in your inbox if `mail_to` is set. `terraform output start_command` shows how to start a run by hand.
 
 ## Change the workflow
 

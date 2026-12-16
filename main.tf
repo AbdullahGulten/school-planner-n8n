@@ -6,6 +6,7 @@ provider "azurerm" {
   resource_provider_registrations = "none"
   resource_providers_to_register = [
     "Microsoft.App",
+    "Microsoft.Communication",
     "Microsoft.KeyVault",
     "Microsoft.ManagedIdentity",
     "Microsoft.OperationalInsights",
@@ -73,14 +74,21 @@ resource "azurerm_storage_share_file" "run" {
   content_md5       = filemd5("${path.module}/run.sh")
 }
 
-# Only the first upload. After that, the online agenda is the one to edit.
-resource "azurerm_storage_share_file" "agenda" {
-  name              = "agenda.json"
+# run.sh copies this to agenda.json if there is no agenda yet. Terraform does not
+# manage agenda.json itself, so it can never overwrite what you edit online.
+resource "azurerm_storage_share_file" "agenda_start" {
+  name              = "agenda-start.json"
+  path              = azurerm_storage_share_directory.system.name
   storage_share_url = azurerm_storage_share.files.url
   source            = var.agenda_path
+  content_md5       = filemd5(var.agenda_path)
+}
+
+removed {
+  from = azurerm_storage_share_file.agenda
 
   lifecycle {
-    ignore_changes = [source, content_md5]
+    destroy = false
   }
 }
 
@@ -174,6 +182,22 @@ resource "azurerm_container_app_job" "planner" {
         name  = "GENERIC_TIMEZONE"
         value = "Europe/Amsterdam"
       }
+      env {
+        name  = "AZURE_CLIENT_ID"
+        value = azurerm_user_assigned_identity.planner.client_id
+      }
+      env {
+        name  = "MAIL_ENDPOINT"
+        value = "https://${azurerm_communication_service.main.hostname}"
+      }
+      env {
+        name  = "MAIL_FROM"
+        value = "DoNotReply@${azurerm_email_communication_service_domain.main.from_sender_domain}"
+      }
+      env {
+        name  = "MAIL_TO"
+        value = var.mail_to
+      }
 
       volume_mounts {
         name = "files"
@@ -184,7 +208,10 @@ resource "azurerm_container_app_job" "planner" {
 
   depends_on = [
     azurerm_storage_share_directory.results,
-    azurerm_storage_share_file.agenda,
+    azurerm_communication_service_email_domain_association.main,
+    azurerm_role_assignment.mail,
+    azurerm_storage_share_file.agenda_start,
+    azurerm_storage_share_file.mail,
     azurerm_storage_share_file.run,
     azurerm_storage_share_file.workflow,
     time_sleep.planner_role,
