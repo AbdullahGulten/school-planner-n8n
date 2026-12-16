@@ -1,8 +1,21 @@
 {
   "bijgewerkt": "2027-01-04",
+  "semester": {
+    "naam": "Semester 1",
+    "context": "I work in a team of 5 on a web app for a client.",
+    "gitlab": {
+      "gebruiker": "your-username",
+      "projecten": [
+        "group/project"
+      ]
+    }
+  },
   "sprint": {
     "nummer": 1,
-    "doelen": ["Build a small web app and deploy it to the cloud"]
+    "doelen": [
+      "Build a small web app and deploy it to the cloud"
+    ],
+    "context": "Must: a pipeline, tests and a design on the wiki."
   },
   "items": [
     {
@@ -12,7 +25,10 @@
       "start": "2027-01-11T09:00:00+01:00",
       "status": "open",
       "details": "60 minutes, closed book.",
-      "onderwerpen": ["DNS and DHCP", "HTTPS"]
+      "onderwerpen": [
+        "DNS and DHCP",
+        "HTTPS"
+      ]
     },
     {
       "id": "project-report",
@@ -31,6 +47,14 @@
       "status": "open",
       "details": "7 minute presentation with a demo.",
       "onderwerpen": []
+    },
+    {
+      "id": "holiday",
+      "type": "vrij",
+      "titel": "Holiday",
+      "start": "2027-01-18T00:00:00+01:00",
+      "eind": "2027-01-22T23:59:00+01:00",
+      "status": "open"
     }
   ]
 }

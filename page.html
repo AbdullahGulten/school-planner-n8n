@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root { color-scheme: light dark; --line: #8886; --good: #1a8f4c; --bad: #cf3f3f; --accent: #3b6fd8; }
+  body { font: 16px/1.55 "Segoe UI", system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  table { border-collapse: collapse; } td, th { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+  pre { overflow-x: auto; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 16px 0; }
+  .topic { opacity: .7; font-size: 14px; }
+  button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+  button:hover:enabled, button:focus-visible { border-color: var(--accent); }
+  button:disabled { cursor: default; }
+  .option { display: block; width: 100%; text-align: left; margin: 8px 0; }
+  .good { border-color: var(--good); } .good::after { content: " ✓"; color: var(--good); }
+  .bad { border-color: var(--bad); } .bad::after { content: " ✗"; color: var(--bad); }
+  .explain { margin: 12px 0 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<main>__BODY__</main>
+<section id="quiz" hidden>
+  <h2>Oefentoets</h2>
+  <p id="score" aria-live="polite"></p>
+  <div id="questions"></div>
+  <div class="row">
+    <button id="retry">Alleen mijn fouten opnieuw</button>
+    <button id="reset">Helemaal opnieuw</button>
+  </div>
+</section>
+<script type="application/json" id="data">__QUIZ__</script>
+<script>
+const { id, vragen } = JSON.parse(document.getElementById('data').textContent);
+const KEY = 'schoolplanner:' + id;
+
+// answers[i] = { choice, good }. Stays in this browser only.
+let answers = {};
+try { answers = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch {}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(answers)); } catch {}
+  render();
+}
+
+function element(tag, text, className = '') {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = className;
+  return node;
+}
+
+function button(text, className, onClick) {
+  const node = element('button', text, className);
+  if (onClick) node.onclick = onClick; else node.disabled = true;
+  return node;
+}
+
+function questionCard(question, i) {
+  const card = element('div', '', 'card');
+  const answer = answers[i];
+  card.append(element('div', question.onderwerp ?? '', 'topic'), element('strong', `${i + 1}. ${question.vraag}`));
+
+  if (question.opties) {
+    question.opties.forEach((option, n) => {
+      const mark = !answer ? '' : n === question.goed ? ' good' : n === answer.choice ? ' bad' : '';
+      card.append(button(option, 'option' + mark, answer ? null : () => {
+        answers[i] = { choice: n, good: n === question.goed };
+        save();
+      }));
+    });
+    if (answer) card.append(element('p', question.uitleg ?? '', 'explain'));
+    return card;
+  }
+
+  // Open question: compare with the example answer and judge yourself.
+  const example = element('p', question.antwoord, 'explain');
+  const row = element('div', '', 'row');
+  const judge = (good) => () => { answers[i] = { good }; save(); };
+  if (answer) {
+    row.append(button(answer.good ? 'Ik had het goed' : 'Ik had het fout', answer.good ? 'good' : 'bad'));
+    card.append(example, row);
+  } else {
+    row.append(button('Toon antwoord', '', () => {
+      row.replaceChildren(button('Ik had het goed', '', judge(true)), button('Ik had het fout', '', judge(false)));
+      row.before(example);
+    }));
+    card.append(row);
+  }
+  return card;
+}
+
+function render() {
+  const given = Object.values(answers);
+  const wrong = vragen.filter((_, i) => answers[i]?.good === false);
+  const topics = [...new Set(wrong.map((question) => question.onderwerp).filter(Boolean))];
+  document.getElementById('score').textContent =
+    `${given.length} van ${vragen.length} beantwoord, ${given.filter(({ good }) => good).length} goed.` +
+    (topics.length ? ` Nog oefenen: ${topics.join(', ')}.` : '');
+  document.getElementById('questions').replaceChildren(...vragen.map(questionCard));
+  document.getElementById('retry').disabled = wrong.length === 0;
+}
+
+document.getElementById('retry').onclick = () => {
+  answers = Object.fromEntries(Object.entries(answers).filter(([, { good }]) => good));
+  save();
+};
+document.getElementById('reset').onclick = () => { answers = {}; save(); };
+
+if (vragen.length) {
+  document.getElementById('quiz').hidden = false;
+  render();
+}
+</script>
+</body>
+</html>

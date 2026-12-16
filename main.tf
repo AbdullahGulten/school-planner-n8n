@@ -152,7 +152,7 @@ resource "azurerm_container_app_job" "planner" {
   }
 
   dynamic "secret" {
-    for_each = azurerm_key_vault_secret.discord
+    for_each = azurerm_key_vault_secret.optional
     content {
       name                = secret.value.name
       key_vault_secret_id = secret.value.versionless_id
@@ -207,10 +207,14 @@ resource "azurerm_container_app_job" "planner" {
         name  = "MAIL_TO"
         value = var.mail_to
       }
+      env {
+        name  = "GITLAB_URL"
+        value = var.gitlab_url
+      }
       dynamic "env" {
-        for_each = azurerm_key_vault_secret.discord
+        for_each = azurerm_key_vault_secret.optional
         content {
-          name        = "DISCORD_WEBHOOK_URL"
+          name        = local.optional_secrets[env.key].env
           secret_name = env.value.name
         }
       }
@@ -227,10 +231,12 @@ resource "azurerm_container_app_job" "planner" {
     azurerm_communication_service_email_domain_association.main,
     azurerm_role_assignment.mail,
     azurerm_storage_share_file.agenda_start,
+    azurerm_storage_share_file.gitlab,
     azurerm_storage_share_file.notify,
+    azurerm_storage_share_file.page,
     azurerm_storage_share_file.run,
     azurerm_storage_share_file.workflow,
-    time_sleep.discord_role,
+    time_sleep.optional_role,
     time_sleep.planner_role,
   ]
 }

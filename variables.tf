@@ -62,6 +62,36 @@ variable "discord_webhook_version" {
   default     = 0
 }
 
+variable "gitlab_url" {
+  description = "Address of the GitLab server. The projects are in agenda.json."
+  type        = string
+  default     = "https://gitlab.com"
+
+  validation {
+    condition     = can(regex("^https://[^/]+$", var.gitlab_url))
+    error_message = "Use https:// and no slash at the end."
+  }
+}
+
+variable "gitlab_token" {
+  description = "Read-only GitLab token. Only needed when you raise gitlab_token_version."
+  type        = string
+  sensitive   = true
+  ephemeral   = true
+  default     = "not-set"
+
+  validation {
+    condition     = var.gitlab_token != ""
+    error_message = "The GitLab token is empty."
+  }
+}
+
+variable "gitlab_token_version" {
+  description = "0 turns GitLab off. Raise it by 1 to send a new token to Key Vault."
+  type        = number
+  default     = 0
+}
+
 variable "claude_model" {
   description = "Claude model the workflow uses."
   type        = string

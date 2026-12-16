@@ -11,12 +11,14 @@ On Monday, Tuesday, Thursday and Friday at 09:00 (Dutch time) it:
 1. reads the planning from a JSON file;
 2. picks everything that is due within 7 days;
 3. chooses a task for each type of item:
-   - **test**: a summary and a practice test with answers
+   - **test**: a summary and a practice test you can click through
    - **deadline**: a checklist and a plan for the remaining days
    - **sprint**: what must be ready, and questions for the team
 4. lets Claude write it and saves the result as a Markdown file;
 5. remembers what is done, so nothing is made or paid for twice;
-6. sends me an overview of the next 7 days with the new results, by mail and optionally to Discord.
+6. sends me a short overview by mail, and optionally to Discord: the next 7 days, the first actions for every new result, and my open GitLab issues and merge requests.
+
+Every result is attached as one HTML page that works offline. The practice test checks the answers, shows which topics need more work and remembers the answers in the browser. Claude only writes the questions; the page itself is a fixed template, so it costs hardly any extra tokens.
 
 The workflow and the results are in Dutch. The planning is a file that I update myself; it is not connected to a live school calendar.
 
@@ -26,7 +28,7 @@ The workflow and the results are in Dutch. The planning is a file that I update 
 |---|---|
 | Container Apps Job | Starts n8n on schedule, runs the workflow once and stops |
 | Azure Files | The planning, the results and the memory between runs |
-| Key Vault | The Claude API key and the Discord webhook |
+| Key Vault | The Claude API key, the Discord webhook and the GitLab token |
 | Communication Services | Sends the results by mail |
 | Managed identity | Lets the container read those secrets and send mail, without a password |
 | Log Analytics | Logs |
@@ -36,9 +38,10 @@ A server that is always on would be idle almost all day. A job runs for about a 
 
 ## Security
 
-- The API key and the webhook are not in the code and not in the Terraform state. Terraform passes them to Key Vault as write-only values.
+- The API key, the webhook and the GitLab token are not in the code and not in the Terraform state. Terraform passes them to Key Vault as write-only values.
 - The container's identity can only read its own secrets and use one mail service. There is no mail password.
 - The Terraform state does contain the storage and mail access keys, so it is kept out of Git. It is stored in a separate Azure storage account with versioning and locking, which only accepts Azure sign-ins and no keys.
+- The GitLab token only needs read access to issues and merge requests of one project. The titles go into the mail, not to Claude, and Discord only gets the numbers.
 - The prompt tells Claude to treat the planning as data, not as instructions.
 
 ## Set it up
@@ -58,6 +61,19 @@ The storage account for the state must exist first, with a container called `tfs
 The first run copies your planning to the online folder. After that, edit `agenda.json` in the `schoolplanning` file share. The results appear there in `resultaten`, and in your inbox if `mail_to` is set. `terraform output start_command` shows how to start a run by hand.
 
 To add Discord, create a webhook in a private channel, set `discord_webhook_version = 1` in `terraform.tfvars`, and pass the address once through `TF_VAR_discord_webhook_url`.
+
+To add GitLab, create a fine-grained token with only *Read* on Work Item and Merge Request. Set `gitlab_url` and `gitlab_token_version = 1`, and pass the token once through `TF_VAR_gitlab_token`. The username and projects are in `agenda.json`.
+
+## Start a new semester
+
+Everything that changes per semester is in `agenda.json`, so the code stays the same:
+
+1. `semester`: the name, some background for Claude, and the GitLab username and projects.
+2. `sprint`: the number, goals and background of the current sprint.
+3. `items`: tests (`toets`), deadlines (`deadline`), sprint reviews (`sprint`) and holidays (`vrij`).
+4. A new GitLab project needs a new token: raise `gitlab_token_version` by 1 and apply.
+
+See `agenda.example.json`.
 
 ## Change the workflow
 

@@ -40,3 +40,20 @@ resource "azurerm_storage_share_file" "notify" {
   source            = "${path.module}/notify.js"
   content_md5       = filemd5("${path.module}/notify.js")
 }
+
+# Empty page that notify.js fills with a result and its practice test.
+resource "azurerm_storage_share_file" "page" {
+  name              = "page.html"
+  path              = azurerm_storage_share_directory.system.name
+  storage_share_url = azurerm_storage_share.files.url
+  source            = "${path.module}/page.html"
+  content_md5       = filemd5("${path.module}/page.html")
+}
+
+resource "azurerm_storage_share_file" "gitlab" {
+  name              = "gitlab.js"
+  path              = azurerm_storage_share_directory.system.name
+  storage_share_url = azurerm_storage_share.files.url
+  source            = "${path.module}/gitlab.js"
+  content_md5       = filemd5("${path.module}/gitlab.js")
+}
