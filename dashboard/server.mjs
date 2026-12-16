@@ -4,7 +4,9 @@ import { exec } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { getSecret, hash, listFiles, listSecrets, readFile, replaceFile, setSecret, setting } from './azure.mjs';
+import {
+  getSecret, hash, lastRun, listFiles, listSecrets, monthCosts, readFile, replaceFile, setSecret, setting, startRun,
+} from './azure.mjs';
 import { pickSections, readDocx } from './docx.mjs';
 import gitlab from '../gitlab.js';
 import { SECRETS } from './secrets.mjs';
@@ -13,7 +15,16 @@ const PORT = Number(process.env.PORT ?? 4321);
 const ADDRESS = `http://localhost:${PORT}`;
 const SESSION = randomBytes(24).toString('hex');
 const MAX_BODY = 20_000_000;
-const TYPES = ['toets', 'deadline', 'sprint', 'vrij'];
+const TYPES = ['taak', 'toets', 'deadline', 'sprint', 'vrij'];
+
+// Dollars per million tokens, from the Claude price list.
+const PRICES = {
+  'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+  'claude-sonnet-5-5': { input: 2, output: 10 },
+  'claude-opus-5-5': { input: 4, output: 20 },
+};
+const COSTS_CACHE = 3_600_000; // Azure allows few cost requests and updates them a few times a day
+let azureCosts = { until: 0 };
 
 // Something the user can solve, with its HTTP status.
 class UserError extends Error {
@@ -40,6 +51,8 @@ async function readAgenda() {
   if (!text) throw new UserError(404, 'Er staat nog geen agenda.json online. Laat de planner eerst een keer draaien.');
   return { text, agenda: JSON.parse(text) };
 }
+
+const isBusy = (run) => ['Running', 'Processing'].includes(run?.status);
 
 const api = {
   async 'GET /api/planning'() {
@@ -70,6 +83,32 @@ const api = {
       mergeRequests: found.mergeRequests.map(short),
       reviews: found.reviews.map(short),
     };
+  },
+
+  async 'GET /api/run'() {
+    return (await lastRun()) ?? {};
+  },
+
+  async 'POST /api/run'() {
+    if (isBusy(await lastRun())) throw new UserError(409, 'De planner is al bezig.');
+    await startRun();
+    return {};
+  },
+
+  async 'GET /api/costs'() {
+    if (azureCosts.until < Date.now()) {
+      azureCosts = await monthCosts()
+        .then((costs) => ({ costs, until: Date.now() + COSTS_CACHE }))
+        .catch((error) => ({ error: error.message, until: Date.now() + 60_000 }));
+    }
+    const text = await readFile('systeem/verbruik.json');
+    const month = new Date().toLocaleDateString('en-CA').slice(0, 7);
+    const models = Object.entries((text ? JSON.parse(text) : {})[month] ?? {});
+    const claude = models.reduce((total, [model, { input, output }]) => {
+      const price = PRICES[model];
+      return price ? total + (input * price.input + output * price.output) / 1_000_000 : NaN;
+    }, 0);
+    return { azure: azureCosts.costs, claude: Number.isNaN(claude) ? null : claude, counted: Boolean(text) };
   },
 
   // Turns a Word file into text. Nothing is saved or sent anywhere yet.

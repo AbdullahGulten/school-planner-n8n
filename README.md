@@ -75,7 +75,10 @@ node dashboard/server.mjs      # opens http://localhost:4321
 
 A small page on your own PC, in Dutch, to change the online planning without editing JSON:
 
-- **Agenda**: the next deadline, my open GitLab issues and merge requests, a month calendar, the planning, and the checklists and practice tests that are ready. Items from the school calendar can be copied or hidden.
+- **Agenda**: the next deadline, my open GitLab issues and merge requests, a month calendar, the planning, and the checklists and practice tests that are ready. Items from the school calendar can be copied or hidden. It also:
+  - shows how many tasks I finished on time, with a button that copies this as evidence;
+  - starts the planner right away;
+  - shows the costs of this month. Claude is an estimate from the tokens of every run (`usage.js`), Azure comes from Cost Management.
 - **Tokens en links**: replace a token. It is tested first and then goes straight to Key Vault.
 - **Profiel**: light or dark theme, the sprint, the semester and learning stories. A Word file is read on the PC, and only the parts about the goal, the result and the evidence are kept. You check the text before it is saved, because Claude gets it as background.
 

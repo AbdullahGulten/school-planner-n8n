@@ -1,7 +1,7 @@
 // Small helpers for the page, text and dates.
 export const $ = (id) => document.getElementById(id);
 
-export const TYPES = { toets: 'Toets', deadline: 'Deadline', sprint: 'Sprint', vrij: 'Vrij', afspraak: 'Afspraak' };
+export const TYPES = { taak: 'Taak', toets: 'Toets', deadline: 'Deadline', sprint: 'Sprint', vrij: 'Vrij', afspraak: 'Afspraak' };
 
 export function element(tag, { text, ...properties } = {}, ...children) {
   const node = Object.assign(document.createElement(tag), properties);

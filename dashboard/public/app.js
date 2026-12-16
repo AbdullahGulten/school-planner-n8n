@@ -1,5 +1,6 @@
 // Starts the page: loads everything, switches tabs and saves.
 import { loadGitlab, showResults } from './agenda.js';
+import { startPlanner } from './planner.js';
 import { fillFields } from './profile.js';
 import { call, isChanged, onChange, refresh, state } from './state.js';
 import { showSecrets } from './tokens.js';
@@ -41,6 +42,15 @@ async function load() {
   $('content').hidden = false;
   $('status').hidden = true;
   loadGitlab();
+  startPlanner(showNewResults);
+}
+
+// After a run: new results and calendar items, without touching unsaved changes.
+async function showNewResults() {
+  const { calendar, results } = await call('GET', '/api/planning');
+  state.calendar = calendar;
+  showResults(results);
+  refresh();
 }
 
 async function save() {

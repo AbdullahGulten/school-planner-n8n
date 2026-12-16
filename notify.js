@@ -11,8 +11,8 @@ const { AZURE_CLIENT_ID, IDENTITY_ENDPOINT, IDENTITY_HEADER } = process.env;
 const RESULTS = path.join(FILES, 'resultaten');
 const SENT = path.join(FILES, 'systeem', 'verzonden.json');
 const OLD_SENT = path.join(FILES, 'systeem', 'gemaild.json');
-const ICONS = { toets: '📝', deadline: '📌', sprint: '🏁', vrij: '🌴', afspraak: '📅' };
-const WORK = ['toets', 'deadline', 'sprint'];
+const ICONS = { taak: '✏️', toets: '📝', deadline: '📌', sprint: '🏁', vrij: '🌴', afspraak: '📅' };
+const WORK = ['taak', 'toets', 'deadline', 'sprint'];
 const DAYS = 7;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -11,13 +11,13 @@
     color-scheme: light;
     --bg: #f3f5f8; --card: #fff; --text: #1b212b; --soft: #5a6473; --line: #dbe0e8;
     --accent: #2456b8; --on-accent: #fff; --bad: #b3261e; --good: #17703c; --top: #1d2a44;
-    --toets: #8a4fc9; --deadline: #d1453b; --sprint: #2f6fde; --vrij: #2a8f5b; --afspraak: #7b8494;
+    --toets: #8a4fc9; --deadline: #d1453b; --sprint: #2f6fde; --vrij: #2a8f5b; --afspraak: #6b7484; --taak: #a8650a;
   }
   :root[data-theme=donker] {
     color-scheme: dark;
     --bg: #12161d; --card: #1b212b; --text: #e7eaf0; --soft: #a2abba; --line: #323b49;
     --accent: #8db2ff; --on-accent: #0f1a30; --bad: #ff9a92; --good: #7fd6a0; --top: #0c1017;
-    --toets: #c39bf0; --deadline: #ff8a80; --sprint: #8db2ff; --vrij: #7fd6a0; --afspraak: #a2abba;
+    --toets: #c39bf0; --deadline: #ff8a80; --sprint: #8db2ff; --vrij: #7fd6a0; --afspraak: #a2abba; --taak: #f5b95c;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -52,6 +52,10 @@
   .numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 12px; }
   .numbers div { border-left: 3px solid var(--line); padding-left: 12px; }
   .numbers strong { display: block; font-size: 30px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  progress { width: 100%; height: 12px; accent-color: var(--good); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 20px; margin: 8px 0; }
+  dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  li.late .main .soft { color: var(--bad); }
   #next-days { font-size: 24px; font-weight: 600; }
 
   .month { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
@@ -63,6 +67,7 @@
   .dots { display: flex; justify-content: center; gap: 3px; height: 8px; }
   .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--afspraak); }
   .dots i.toets { background: var(--toets); } .dots i.deadline { background: var(--deadline); }
+  .dots i.taak { background: var(--taak); }
   .dots i.sprint { background: var(--sprint); } .dots i.vrij { background: var(--vrij); }
   #days button[aria-pressed=true] i { background: currentColor; }
   #day-box { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
@@ -75,6 +80,7 @@
   .buttons { display: flex; gap: 8px; }
   .tag { flex: none; width: 76px; font-size: 13px; color: var(--afspraak); }
   .tag.toets { color: var(--toets); } .tag.deadline { color: var(--deadline); }
+  .tag.taak { color: var(--taak); }
   .tag.sprint { color: var(--sprint); } .tag.vrij { color: var(--vrij); }
   details { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; }
   summary { cursor: pointer; }
@@ -171,14 +177,30 @@
       </div>
 
       <section>
+        <div class="head"><h2>Leerdoel: op tijd afronden</h2><button id="copy-evidence">Kopieer als bewijs</button></div>
+        <progress id="goal-bar" max="100" value="0" aria-labelledby="goal-text"></progress>
+        <p id="goal-text"></p>
+        <ul id="goal-earlier"></ul>
+        <p id="goal-message" class="message" role="status"></p>
+      </section>
+
+      <section>
         <div class="head"><h2>Mijn agenda</h2><button id="add" class="primary">Toevoegen</button></div>
         <ul id="items"></ul>
         <details id="finished-box"><summary id="finished-title"></summary><ul id="finished"></ul></details>
       </section>
 
       <section>
-        <h2>Klaargezet door Claude</h2>
+        <div class="head"><h2>Klaargezet door Claude</h2><button id="run">Nu voorbereiden</button></div>
+        <p class="soft">Maakt wat er nog mist voor de komende 7 dagen en stuurt je een bericht als er iets nieuws is.</p>
+        <p id="run-message" class="soft" role="status"></p>
         <ul id="results"></ul>
+      </section>
+
+      <section>
+        <h2>Kosten deze maand</h2>
+        <dl><dt>Claude, geschat</dt><dd id="cost-claude">…</dd><dt>Azure</dt><dd id="cost-azure">…</dd></dl>
+        <p class="soft">Claude telt alleen de automatische planner. Azure loopt ongeveer een dag achter.</p>
       </section>
 
       <section>
@@ -249,11 +271,13 @@
     <h2 id="dialog-title"></h2>
     <label>Soort
       <select name="type">
+        <option value="taak">Taak</option>
         <option value="deadline">Deadline</option>
         <option value="toets">Toets</option>
         <option value="sprint">Sprintmoment</option>
         <option value="vrij">Vrij</option>
       </select>
+      <span id="type-note" class="soft">Iets van maximaal één dag werk. Claude maakt hier niets voor.</span>
     </label>
     <label>Titel<input name="titel" required pattern=".*\S.*" maxlength="200"></label>
     <div class="two">
@@ -262,6 +286,7 @@
     </div>
     <label id="details-label">Details en eisen <span class="soft">hoe concreter, hoe beter de checklist</span><textarea name="details"></textarea></label>
     <label id="topics-label">Onderwerpen <span class="soft">één per regel</span><textarea name="onderwerpen"></textarea></label>
+    <label id="finished-label">Afgerond op<input name="afgerondOp" type="date"></label>
     <div class="actions"><button type="button" id="cancel">Annuleren</button><button class="primary">Klaar</button></div>
   </form>
 </dialog>

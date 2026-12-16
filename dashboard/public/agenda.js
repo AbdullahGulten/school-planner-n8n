@@ -1,4 +1,5 @@
 // The first tab: status, month calendar, planning and results.
+import { COUNTED } from './progress.js';
 import { call, change, onChange, state, visibleCalendar } from './state.js';
 import { $, TYPES, dayKey, daysUntil, element, formatDate, formatDay, formatMoment, formatMonth, fromField, toField, toLines } from './ui.js';
 
@@ -19,15 +20,18 @@ function itemRow(item, buttons, className = '') {
     element('div', { className: 'buttons' }, ...buttons));
 }
 
-function ownRow(item) {
+function ownRow(item, className = '') {
   const open = item.status === 'open';
-  const toggle = () => change(() => { item.status = open ? 'klaar' : 'open'; });
+  const toggle = () => change(() => {
+    item.status = open ? 'klaar' : 'open';
+    item.afgerondOp = open ? dayKey(new Date()) : undefined;
+  });
   const remove = () => change(() => { state.agenda.items = state.agenda.items.filter((other) => other !== item); });
   return itemRow(item, [
     element('button', { text: open ? 'Afvinken' : 'Heropenen', onclick: toggle }),
     element('button', { text: 'Aanpassen', onclick: () => editItem(item) }),
     element('button', { text: 'Verwijderen', className: 'danger', onclick: remove }),
-  ], open ? '' : 'done');
+  ], open ? className : 'done');
 }
 
 const setHidden = (titles) => () => change(() => { state.agenda.semester.verbergen = titles; });
@@ -49,11 +53,12 @@ function fillList(id, rows, emptyText) {
 function renderLists() {
   const own = state.agenda.items.toSorted(byDate);
   const current = own.filter((item) => item.status === 'open' && !isPast(item));
-  const finished = own.filter((item) => !current.includes(item));
-  fillList('items', current.map(ownRow), 'Nog niets gepland.');
+  const late = own.filter((item) => item.status === 'open' && isPast(item) && COUNTED.includes(item.type));
+  const finished = own.filter((item) => !current.includes(item) && !late.includes(item));
+  fillList('items', [...late.map((item) => ownRow(item, 'late')), ...current.map((item) => ownRow(item))], 'Nog niets gepland.');
   $('finished-box').hidden = finished.length === 0;
   $('finished-title').textContent = `Afgerond en voorbij (${finished.length})`;
-  fillList('finished', finished.map(ownRow), '');
+  fillList('finished', finished.map((item) => ownRow(item)), '');
 
   const school = visibleCalendar().filter((item) => !isPast(item)).sort(byDate);
   fillList('calendar', school.map(schoolRow), 'Geen andere items. Wat al in je eigen agenda staat, zie je hier niet.');
@@ -67,7 +72,7 @@ function renderLists() {
 
 function renderNext() {
   const next = [...state.agenda.items.filter(({ status }) => status === 'open'), ...visibleCalendar()]
-    .filter((item) => ['toets', 'deadline', 'sprint'].includes(item.type) && new Date(item.start) >= new Date())
+    .filter((item) => ['taak', 'toets', 'deadline', 'sprint'].includes(item.type) && new Date(item.start) >= new Date())
     .sort(byDate)[0];
   const days = next && daysUntil(next.start);
   $('next-days').textContent = next ? { 0: 'Vandaag', 1: 'Morgen' }[days] ?? `Over ${days} dagen` : 'Niets gepland';
@@ -125,6 +130,7 @@ function moveMonth(step) {
 
 function showFields() {
   const type = $('form').elements.type.value;
+  $('type-note').hidden = type !== 'taak';
   $('end-label').hidden = type !== 'vrij';
   $('details-label').hidden = type === 'vrij';
   $('topics-label').hidden = type !== 'toets';
@@ -141,6 +147,8 @@ function editItem(item, example) {
   fields.eind.value = toField(source.eind);
   fields.details.value = source.details ?? '';
   fields.onderwerpen.value = (source.onderwerpen ?? []).join('\n');
+  fields.afgerondOp.value = source.afgerondOp ?? '';
+  $('finished-label').hidden = !item || item.status === 'open';
   showFields();
 
   $('form').onsubmit = () => {
@@ -154,12 +162,13 @@ function editItem(item, example) {
       onderwerpen: toLines(fields.onderwerpen.value),
     };
     change(() => {
-      if (item) return Object.assign(item, values);
+      if (item) return Object.assign(item, values, item.status !== 'open' && { afgerondOp: fields.afgerondOp.value || undefined });
       const slug = values.titel.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
       return state.agenda.items.push({
         id: `${slug}-${Date.now().toString(36)}`,
         ...values,
         status: 'open',
+        sprint: state.agenda.sprint.nummer,
         ...(example?.id && { bron: 'DLO', bronId: example.id, bronStart: example.start }),
       });
     });
