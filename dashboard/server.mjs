@@ -189,8 +189,20 @@ const server = createServer(async (request, response) => {
   }
 });
 
-server.listen(PORT, 'localhost', () => {
-  console.log(`Dashboard: ${ADDRESS}   (stop met Ctrl+C)`);
+function openBrowser() {
   const open = { win32: 'start', darwin: 'open' }[process.platform] ?? 'xdg-open';
   if (!process.env.NO_OPEN) exec(`${open} ${ADDRESS}`);
+}
+
+// Started twice, for example with the shortcut: show the dashboard that already runs.
+server.on('error', (error) => {
+  if (error.code !== 'EADDRINUSE') throw error;
+  console.log(`Poort ${PORT} is al in gebruik, waarschijnlijk draait het dashboard al.`);
+  openBrowser();
+});
+
+server.listen(PORT, 'localhost', () => {
+  process.title = 'Schoolplanner';
+  console.log(`Dashboard: ${ADDRESS}   (stop met Ctrl+C)`);
+  openBrowser();
 });
