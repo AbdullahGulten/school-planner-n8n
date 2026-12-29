@@ -4,8 +4,9 @@ import { exec } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { readAgenda, saveAgenda, UserError } from './agenda.mjs';
 import {
-  getSecret, hash, lastRun, listFiles, listSecrets, monthCosts, readFile, replaceFile, setSecret, setting, startRun,
+  getSecret, hash, lastRun, listFiles, listSecrets, monthCosts, readFile, setSecret, setting, startRun,
 } from './azure.mjs';
 import { pickSections, readDocx } from './docx.mjs';
 import gitlab from '../gitlab.js';
@@ -15,7 +16,6 @@ const PORT = Number(process.env.PORT ?? 4321);
 const ADDRESS = `http://localhost:${PORT}`;
 const SESSION = randomBytes(24).toString('hex');
 const MAX_BODY = 20_000_000;
-const TYPES = ['taak', 'toets', 'deadline', 'sprint', 'vrij'];
 
 // Dollars per million tokens, from the Claude price list.
 const PRICES = {
@@ -25,32 +25,6 @@ const PRICES = {
 };
 const COSTS_CACHE = 3_600_000; // Azure allows few cost requests and updates them a few times a day
 let azureCosts = { until: 0 };
-
-// Something the user can solve, with its HTTP status.
-class UserError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-
-function checkAgenda(agenda) {
-  if (!Array.isArray(agenda?.items) || !Array.isArray(agenda.sprint?.doelen)) throw new UserError(400, 'De agenda is niet compleet.');
-  const ids = new Set();
-  for (const item of agenda.items) {
-    if (!item.titel?.trim()) throw new UserError(400, 'Elk item heeft een titel nodig.');
-    if (!TYPES.includes(item.type)) throw new UserError(400, `Onbekend soort bij "${item.titel}".`);
-    if (Number.isNaN(Date.parse(item.start))) throw new UserError(400, `De datum klopt niet bij "${item.titel}".`);
-    if (!item.id || ids.has(item.id)) throw new UserError(400, `Dubbel of ontbrekend id bij "${item.titel}".`);
-    ids.add(item.id);
-  }
-}
-
-async function readAgenda() {
-  const text = await readFile('agenda.json');
-  if (!text) throw new UserError(404, 'Er staat nog geen agenda.json online. Laat de planner eerst een keer draaien.');
-  return { text, agenda: JSON.parse(text) };
-}
 
 const isBusy = (run) => ['Running', 'Processing'].includes(run?.status);
 
@@ -119,12 +93,7 @@ const api = {
   },
 
   async 'PUT /api/agenda'({ agenda, version }) {
-    checkAgenda(agenda);
-    const current = await readAgenda();
-    if (hash(current.text) !== version) throw new UserError(409, 'De agenda is ondertussen ergens anders aangepast. Ververs de pagina.');
-    const text = `${JSON.stringify({ ...agenda, bijgewerkt: new Date().toLocaleDateString('en-CA') }, null, 2)}\n`;
-    await replaceFile('agenda.json', 'systeem/agenda-vorige.json', text);
-    return { version: hash(text) };
+    return { version: await saveAgenda(agenda, version) };
   },
 
   async 'PUT /api/secret'({ name, value }) {
