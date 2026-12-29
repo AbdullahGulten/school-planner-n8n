@@ -6,7 +6,7 @@ An n8n workflow that reads my school planning and uses Claude to prepare study m
 
 ## What it does
 
-On Monday, Tuesday, Thursday and Friday at 09:00 (Dutch time) it:
+Every day at 09:00 (Dutch time) it:
 
 1. reads the planning from a JSON file;
 2. picks everything that is due within 7 days;

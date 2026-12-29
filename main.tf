@@ -153,7 +153,7 @@ resource "azurerm_container_app_job" "planner" {
   # Azure plans in UTC. 09:00 in the Netherlands is 07:00 UTC in summer and
   # 08:00 UTC in winter, so it starts at both and run.sh skips the wrong one.
   schedule_trigger_config {
-    cron_expression = "0 7,8 * * 1,2,4,5"
+    cron_expression = "0 7,8 * * *"
   }
 
   identity {
