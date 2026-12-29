@@ -84,6 +84,17 @@ A small page on your own PC, in Dutch, to change the online planning without edi
 
 It uses your own Azure sign-in, so there is no public website to secure. It has no dependencies, only accepts requests from its own page, and never sends a stored token to the page. The previous planning is kept in `systeem/agenda-vorige.json`.
 
+## Change the planning from the command line
+
+```sh
+node planning.mjs                             # what is open, with the ids
+node planning.mjs taak "Write tests" 2027-01-11
+node planning.mjs klaar write-tests           # tick off
+node planning.mjs wijzig changes.json         # several changes, add --opslaan to save
+```
+
+It uses the same checks and backup as the dashboard. This also lets an AI assistant update the planning when I ask for it. Items with `"groep": "stage"` (internship) do not count for the on-time score.
+
 ## Start a new semester
 
 Everything that changes per semester is in `agenda.json`, so the code stays the same. Use the dashboard, or edit the file:
@@ -106,4 +117,5 @@ terraform apply
 
 ```sh
 terraform test             # uses a fake Azure: creates nothing, costs nothing
+node --test tests/changes.test.mjs   # the changes of planning.mjs
 ```
