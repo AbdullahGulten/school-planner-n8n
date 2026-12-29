@@ -18,9 +18,10 @@ function measure(items) {
 }
 
 // { sprint number: items }. An item without a number belongs to the current sprint.
+// Internship items have a group of their own and do not count for school.
 function perSprint() {
   const { items, sprint } = state.agenda;
-  return Object.groupBy(items.filter(({ type }) => COUNTED.includes(type)), (item) => item.sprint ?? sprint.nummer ?? 0);
+  return Object.groupBy(items.filter(({ type, groep }) => COUNTED.includes(type) && groep !== 'stage'), (item) => item.sprint ?? sprint.nummer ?? 0);
 }
 
 const summary = ({ onTime, total, percent }) => `${onTime.length} van ${total} taken op tijd (${percent}%)`;
